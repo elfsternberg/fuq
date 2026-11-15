@@ -57,14 +57,14 @@ impl FirstUnique {
         };
 
         let comparable = if self.flags.case_insensitive {
-            |s: &str| &UniCase::new(s).to_folded_case()
+            |s: &str| hash(&UniCase::new(s).to_folded_case())
         } else {
-            |s: &str| s
+            |s: &str| hash(&s)
         };
 
         while reader.read_line(&mut line)? != 0 {
             lines += 1;
-            let compared = hash(comparable(&line));
+            let compared = comparable(&line);
             if self.record.contains(&compared) {
                 line.clear();
                 continue;

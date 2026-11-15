@@ -186,6 +186,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a06f77d526c1a601b7c4cdd98f54b5eaabffc14d5f2f0296febdc7f357c6d3ba"
 
 [[package]]
+name = "fuq"
+version = "0.1.0"
+dependencies = [
+ "assert_cmd",
+ "clap",
+ "fasthash",
+ "predicates",
+ "rand 0.10.3",
+ "tempfile",
+ "unicase",
+]
+
+[[package]]
 name = "gcc"
 version = "0.3.55"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -471,19 +484,6 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
-
-[[package]]
-name = "uniq"
-version = "0.1.0"
-dependencies = [
- "assert_cmd",
- "clap",
- "fasthash",
- "predicates",
- "rand 0.10.3",
- "tempfile",
- "unicase",
-]
 
 [[package]]
 name = "wait-timeout"
