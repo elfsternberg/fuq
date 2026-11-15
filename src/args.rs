@@ -44,12 +44,20 @@ pub struct Args {
         help = "Compare each line to its predecessor case-insensitive"
     )]
     pub ignorecase: bool,
-    /* TODO
-    #[arg(
-    short="0",
-    long="zero-terminated"
-    help="Output will be separated by nulls"
-    )]
-    pub zeroterminated: bool,
-    */
+    //
+    // TODO
+    //
+    // #[arg(
+    //     short = "0",
+    //     long = "null-output",
+    //     help = "Output will be separated by nulls"
+    // )]
+    // pub nulloutput: bool,
+
+    // #[arg(
+    //     short = "z",
+    //     long = "null-input",
+    //     help = "Expects intput to be separated by nulls"
+    // )]
+    // pub nullinput: bool,
 }

@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::error::Error;
 use std::fs::File;
 use std::hash::{Hash, Hasher};
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Write};
 
 use fasthash::MetroHasher;
 use unicase::UniCase;
@@ -73,6 +73,35 @@ impl FirstUnique {
             printer(&line, lines);
             line.clear();
         }
+        Ok(())
+    }
+
+    fn read_line(
+        reader: &mut impl BufRead,
+        buffer: &mut Vec<u8>,
+        line_terminator: u8,
+    ) -> FunqResult<bool> {
+        buffer.clear();
+        let bytes_read = reader.read_until(b'\n', buffer)?;
+        if bytes_read == 0 {
+            Ok(false)
+        } else {
+            let _ = buffer.pop_if(|last| *last == line_terminator);
+            Ok(true)
+        }
+    }
+
+    fn write_line(
+        &self,
+        writer: &mut impl Write,
+        line_out: &mut Vec<u8>,
+        line: &[u8],
+        count: usize,
+    ) -> FunqResult<()> {
+        line_out.clear();
+        line_out.extend_from_slice(line);
+        line_out.push(b'\n');
+        writer.write_all(line_out)?;
         Ok(())
     }
 }
