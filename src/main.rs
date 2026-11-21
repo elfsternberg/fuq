@@ -1,11 +1,9 @@
-pub mod args;
-
 use clap::Parser;
-use uniq::args::Args;
+use fuq::args::Args;
 
 fn main() {
     let config = Args::parse();
-    if let Err(e) = uniq::run(config) {
+    if let Err(e) = fuq::run(config) {
         eprintln!("{}", e);
         std::process::exit(1);
     }

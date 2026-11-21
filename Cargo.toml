@@ -10,10 +10,9 @@ clap = {
      default-features = false,
      features = ["std", "help", "usage", "error-context", "suggestions", "derive" ]
 }
-fasthash = "0.4.0"
 rustc-hash = "2.1.3"
 unicase = "2.10.0"
-xxhash-rust = "0.8.21"
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
 [dev-dependencies]
 assert_cmd = "2.2.2"

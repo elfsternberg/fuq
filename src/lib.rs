@@ -1,20 +1,13 @@
 pub mod args;
+pub mod first;
 use args::Args;
+use first::First;
 
-use std::collections::HashSet;
 use std::error::Error;
 use std::fs::File;
-use std::hash::{Hash, Hasher};
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader};
 
-use fasthash::MetroHasher;
 use unicase::UniCase;
-
-fn hash<T: Hash>(t: &T) -> u64 {
-    let mut s = MetroHasher::default();
-    t.hash(&mut s);
-    s.finish()
-}
 
 type FunqResult<T> = Result<T, Box<dyn Error>>;
 
@@ -32,14 +25,14 @@ pub fn open(filename: &str) -> FunqResult<Box<dyn BufRead>> {
 }
 
 struct FirstUnique {
-    record: HashSet<u64>,
+    record: First,
     flags: Flags,
 }
 
 impl FirstUnique {
-    pub fn new(flags: &Flags) -> Self {
+    pub fn new(flags: &Flags, record: First) -> Self {
         FirstUnique {
-            record: HashSet::<u64>::new(),
+            record,
             flags: flags.to_owned(),
         }
     }
@@ -56,52 +49,20 @@ impl FirstUnique {
             |s: &str, _c: i32| print!("{}", s)
         };
 
-        let comparable = if self.flags.case_insensitive {
-            |s: &str| hash(&UniCase::new(s).to_folded_case())
-        } else {
-            |s: &str| hash(&s)
-        };
-
         while reader.read_line(&mut line)? != 0 {
             lines += 1;
-            let compared = comparable(&line);
-            if self.record.contains(&compared) {
-                line.clear();
-                continue;
+            let unique = if self.flags.case_insensitive {
+                self.record
+                    .first(UniCase::new(&line).to_folded_case().as_bytes())
+            } else {
+                self.record.first(line.as_bytes())
+            };
+
+            if unique {
+                printer(&line, lines);
             }
-            self.record.insert(compared);
-            printer(&line, lines);
             line.clear();
         }
-        Ok(())
-    }
-
-    fn read_line(
-        reader: &mut impl BufRead,
-        buffer: &mut Vec<u8>,
-        line_terminator: u8,
-    ) -> FunqResult<bool> {
-        buffer.clear();
-        let bytes_read = reader.read_until(b'\n', buffer)?;
-        if bytes_read == 0 {
-            Ok(false)
-        } else {
-            let _ = buffer.pop_if(|last| *last == line_terminator);
-            Ok(true)
-        }
-    }
-
-    fn write_line(
-        &self,
-        writer: &mut impl Write,
-        line_out: &mut Vec<u8>,
-        line: &[u8],
-        count: usize,
-    ) -> FunqResult<()> {
-        line_out.clear();
-        line_out.extend_from_slice(line);
-        line_out.push(b'\n');
-        writer.write_all(line_out)?;
         Ok(())
     }
 }
@@ -112,7 +73,8 @@ pub fn run(args: Args) -> FunqResult<()> {
         lines: args.lines,
     };
 
-    let mut first_unique = FirstUnique::new(&flags);
+    let hasher = First::new(args.use128);
+    let mut first_unique = FirstUnique::new(&flags, hasher);
 
     if args.files.is_empty() {
         let mut filehandle = Box::new(BufReader::new(io::stdin()));

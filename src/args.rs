@@ -34,17 +34,26 @@ pub struct Args {
     #[arg(
         short = 'l',
         long = "lines",
-        help = "Precede teach output line with line number where it was first encountered."
+        help = "Precede teach output line with line number where it was first encountered.",
+        default_value_t = false
     )]
     pub lines: bool,
 
     #[arg(
         short = 'i',
         long = "ignorecase",
-        help = "Compare each line to its predecessor case-insensitive"
+        help = "Compare each line to its predecessor case-insensitive",
+        default_value_t = false
     )]
     pub ignorecase: bool,
-    //
+
+    #[arg(
+        short = 'w',
+        long = "128",
+        help = "Use 128-bit precision when tracking unique lines",
+        default_value_t = false
+    )]
+    pub use128: bool,
     // TODO
     //
     // #[arg(
