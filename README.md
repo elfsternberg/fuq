@@ -53,8 +53,6 @@ taken it.
 
 ## License
 
-## LICENSE 
-
 The Rust code here came out of my fingers. It's my implementation of `uniq` from Ken Youens-Clark's
 book combined with some insights from the Rust coreutils, but that's just what learning is about.
 This implementation is licensed under the [MIT license](./docs/LICENSE-MIT.md), a copy of which is
