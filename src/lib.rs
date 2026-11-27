@@ -61,11 +61,16 @@ impl FirstUnique {
         loop {
             self.lines += 1;
             let first = if self.flags.case_insensitive {
-                self.record.first(
-                    &UniCase::new(String::from_utf8_lossy(&linebuf))
-                        .to_folded_case()
-                        .into_bytes(),
-                )
+                // https://doc.rust-lang.org/std/str/struct.Utf8Chunks.html: Convert what can be
+                // converted, and keep any non-Unicode as bytes. Expensive, but you pay for
+                // what you get.
+                let mut folded = Vec::with_capacity(linebuf.len());
+                for chunk in linebuf.utf8_chunks() {
+                    folded
+                        .extend_from_slice(UniCase::new(chunk.valid()).to_folded_case().as_bytes());
+                    folded.extend_from_slice(chunk.invalid());
+                }
+                self.record.first(&folded)
             } else {
                 self.record.first(&linebuf)
             };

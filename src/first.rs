@@ -1,7 +1,7 @@
 //! An enum to distinguish 64-bit from 128-bit tracking
 
 use rustc_hash::FxHashSet;
-use xxhash_rust::xxh3::{xxh3_128, xxh3_64};
+use xxhash_rust::xxh3::{xxh3_64, xxh3_128};
 
 /// Tracks which of the hashers to use: 64bit or 128-bit
 pub enum First {

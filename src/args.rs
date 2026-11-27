@@ -34,10 +34,18 @@ pub struct Args {
     #[arg(
         short = 'l',
         long = "lines",
-        help = "Precede teach output line with line number where it was first encountered.",
+        help = "Precede each output line with line number where it was first encountered.",
         default_value_t = false
     )]
     pub lines: bool,
+
+    #[arg(
+        short = 'p',
+        long = "perfile",
+        help = "Precede each output line with line number where it was first encountered *per file.",
+        default_value_t = false
+    )]
+    pub perfile: bool,
 
     #[arg(
         short = 'i',
@@ -49,7 +57,7 @@ pub struct Args {
 
     #[arg(
         short = 'w',
-        long = "128",
+        long = "wide",
         help = "Use 128-bit precision when tracking unique lines",
         default_value_t = false
     )]
