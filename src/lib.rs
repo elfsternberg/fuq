@@ -5,19 +5,20 @@ use first::First;
 
 use std::error::Error;
 use std::fs::File;
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Write};
 
 use unicase::UniCase;
 
-type FunqResult<T> = Result<T, Box<dyn Error>>;
+type FuqResult<T> = Result<T, Box<dyn Error>>;
 
 #[derive(Clone, Copy)]
 pub struct Flags {
     case_insensitive: bool,
     lines: bool,
+    perfile: bool,
 }
 
-pub fn open(filename: &str) -> FunqResult<Box<dyn BufRead>> {
+pub fn open(filename: &str) -> FuqResult<Box<dyn BufRead>> {
     Ok(match filename {
         "-" => Box::new(BufReader::new(io::stdin())),
         _ => Box::new(BufReader::new(File::open(filename)?)),
@@ -27,6 +28,13 @@ pub fn open(filename: &str) -> FunqResult<Box<dyn BufRead>> {
 struct FirstUnique {
     record: First,
     flags: Flags,
+    lines: usize,
+}
+
+#[derive(PartialEq, Eq)]
+enum ReadState {
+    More,
+    Done,
 }
 
 impl FirstUnique {
@@ -34,43 +42,73 @@ impl FirstUnique {
         FirstUnique {
             record,
             flags: flags.to_owned(),
+            lines: 0,
         }
     }
 
-    pub fn run(&mut self, mut reader: impl BufRead) -> FunqResult<()> {
-        let mut lines = 0;
-        let mut line = String::new();
+    pub fn run(&mut self, mut reader: impl BufRead) -> FuqResult<()> {
+        if self.flags.perfile {
+            self.lines = 0;
+        }
 
-        let printer = if self.flags.lines {
-            |s: &str, c: i32| {
-                print!("{:>4} {}", c, s);
-            }
-        } else {
-            |s: &str, _c: i32| print!("{}", s)
-        };
+        let mut linebuf = Vec::with_capacity(1024);
+        if Self::read_line(&mut reader, &mut linebuf)? == ReadState::Done {
+            return Ok(());
+        }
+        let stdout = io::stdout();
+        let mut writer = stdout.lock();
 
-        while reader.read_line(&mut line)? != 0 {
-            lines += 1;
-            let unique = if self.flags.case_insensitive {
-                self.record
-                    .first(UniCase::new(&line).to_folded_case().as_bytes())
+        loop {
+            self.lines += 1;
+            let first = if self.flags.case_insensitive {
+                self.record.first(
+                    &UniCase::new(String::from_utf8_lossy(&linebuf))
+                        .to_folded_case()
+                        .into_bytes(),
+                )
             } else {
-                self.record.first(line.as_bytes())
+                self.record.first(&linebuf)
             };
 
-            if unique {
-                printer(&line, lines);
+            if first {
+                if self.flags.lines {
+                    print!("{:>4} ", self.lines);
+                }
+                Self::write_line(&mut writer, &linebuf)?;
             }
-            line.clear();
+
+            match Self::read_line(&mut reader, &mut linebuf)? {
+                ReadState::More => {}
+                ReadState::Done => break,
+            }
         }
         Ok(())
     }
+
+    fn write_line(writer: &mut impl Write, buffer: &[u8]) -> FuqResult<()> {
+        let mut line_out = Vec::with_capacity(1024);
+        line_out.extend_from_slice(buffer);
+        line_out.push(b'\n');
+        writer.write_all(&line_out)?;
+        Ok(())
+    }
+
+    fn read_line(reader: &mut impl BufRead, buffer: &mut Vec<u8>) -> FuqResult<ReadState> {
+        buffer.clear();
+        let bytes_read = reader.read_until(b'\n', buffer)?;
+        if bytes_read == 0 {
+            return Ok(ReadState::Done);
+        }
+        let _ = buffer.pop_if(|last| *last == b'\n');
+        Ok(ReadState::More)
+    }
 }
 
-pub fn run(args: Args) -> FunqResult<()> {
+pub fn run(args: Args) -> FuqResult<()> {
     let flags = Flags {
         case_insensitive: args.ignorecase,
         lines: args.lines,
+        perfile: args.perfile,
     };
 
     let hasher = First::new(args.use128);
